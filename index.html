@@ -1,10 +1,174 @@
-from pathlib import Path
-import zipfile
 
-html_path = Path("/mnt/data/rk_wifi_admin_dashboard.html")
-assert html_path.exists()
-zip_path = Path("/mnt/data/rk_wifi_admin_dashboard.zip")
-with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
-    z.write(html_path, arcname="rk_wifi_admin_dashboard.html")
-print(f"Verified HTML: {html_path.stat().st_size} bytes")
-print(f"Created ZIP: {zip_path.stat().st_size} bytes")
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RK WiFi Zone Dashboard</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#142d4e;color:white;padding:22px}
+main{padding:16px;max-width:950px;margin:auto}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+button{padding:11px 15px;border:0;border-radius:8px;background:#2563eb;color:white;cursor:pointer}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ddd}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+input,select{padding:11px;width:100%;box-sizing:border-box;margin:6px 0 12px;border:1px solid #ccc;border-radius:7px}
+section{display:none}section.active{display:block}
+.small{color:#64748b;font-size:13px}
+@media(max-width:500px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h2>📶 RK WiFi Zone</h2>
+<p>Admin Management Dashboard</p>
+</header>
+<main>
+<div class="card">
+<b>DEMO MODE</b>
+<p class="small">এটি পরীক্ষামূলক ড্যাশবোর্ড। এখনো রাউটারের সঙ্গে সংযুক্ত নয়।</p>
+</div>
+
+<nav>
+<button onclick="tab('home')">Overview</button>
+<button onclick="tab('payment')">Payments</button>
+<button onclick="tab('customer')">Customers</button>
+<button onclick="tab('voucher')">Vouchers</button>
+<button onclick="tab('package')">Packages</button>
+</nav>
+
+<section id="home" class="active">
+<h2>Dashboard Overview</h2>
+<div class="grid">
+<div class="card">Customers<h2 id="customers">0</h2></div>
+<div class="card">Pending Payments<h2 id="pending">0</h2></div>
+<div class="card">Vouchers<h2 id="vouchers">0</h2></div>
+<div class="card">Revenue<h2 id="revenue">৳0</h2></div>
+</div>
+</section>
+
+<section id="payment">
+<h2>Manual Payment Approval</h2>
+<div class="card">
+<label>Customer Name</label>
+<input id="name" placeholder="Customer name">
+<label>Mobile Number</label>
+<input id="phone" placeholder="01XXXXXXXXX">
+<label>Payment Method</label>
+<select id="method">
+<option>bKash</option>
+<option>Nagad</option>
+</select>
+<label>Transaction ID</label>
+<input id="txn" placeholder="Transaction ID">
+<label>Amount</label>
+<input id="amount" type="number" placeholder="Amount">
+<label>Screenshot (Optional)</label>
+<input type="file" accept="image/*">
+<button onclick="addPayment()">Submit Request</button>
+</div>
+<div id="requests"></div>
+</section>
+
+<section id="customer">
+<h2>Customer Management</h2>
+<div class="card" id="customerList">No customers yet.</div>
+</section>
+
+<section id="voucher">
+<h2>Voucher Generator</h2>
+<div class="card">
+<button onclick="makeVoucher()">Generate Voucher</button>
+<div id="voucherList"></div>
+</div>
+</section>
+
+<section id="package">
+<h2>Package Management</h2>
+<div class="card">
+<label>Package Name</label>
+<input id="pkgname" placeholder="Custom Package">
+<label>Price (৳)</label>
+<input id="pkgprice" type="number">
+<label>Days</label>
+<input id="days" type="number" value="0">
+<label>Hours</label>
+<input id="hours" type="number" value="12">
+<button onclick="addPackage()">Add Package</button>
+<div id="packageList"></div>
+</div>
+</section>
+</main>
+
+<script>
+let payments=[];
+let customers=[];
+let vouchers=[];
+let packages=[
+{name:"12 Hours",price:10,days:0,hours:12},
+{name:"1 Day",price:20,days:1,hours:0},
+{name:"7 Days",price:50,days:7,hours:0},
+{name:"15 Days",price:70,days:15,hours:0},
+{name:"30 Days",price:120,days:30,hours:0}
+];
+
+function tab(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function update(){
+document.getElementById("customers").innerText=customers.length;
+document.getElementById("pending").innerText=payments.filter(p=>p.status==="Pending").length;
+document.getElementById("vouchers").innerText=vouchers.length;
+document.getElementById("revenue").innerText="৳"+payments.filter(p=>p.status==="Approved").reduce((a,p)=>a+p.amount,0);
+document.getElementById("customerList").innerHTML=customers.map(c=>"<p>"+c.name+" - "+c.phone+"</p>").join("")||"No customers yet.";
+document.getElementById("requests").innerHTML=payments.map((p,i)=>`
+<div class="card">
+<b>${p.name}</b><p>${p.method} | ${p.txn}</p>
+<p>৳${p.amount} | ${p.status}</p>
+${p.status==="Pending"?`<button onclick="approve(${i})">Approve</button> <button onclick="reject(${i})">Reject</button>`:""}
+</div>`).join("");
+document.getElementById("voucherList").innerHTML=vouchers.map(v=>"<p>"+v+"</p>").join("");
+document.getElementById("packageList").innerHTML=packages.map(p=>`<p>${p.name}: ৳${p.price} (${p.days} days ${p.hours} hours)</p>`).join("");
+}
+
+function addPayment(){
+let name=document.getElementById("name").value.trim();
+let phone=document.getElementById("phone").value.trim();
+let txn=document.getElementById("txn").value.trim();
+let amount=Number(document.getElementById("amount").value);
+if(!name||!txn||!amount){alert("সব তথ্য পূরণ করুন");return;}
+payments.push({name,phone,txn,amount,method:document.getElementById("method").value,status:"Pending"});
+customers.push({name,phone});
+update();alert("Payment request saved as Pending");
+}
+
+function approve(i){
+if(!confirm("নিজে পেমেন্ট যাচাই করেছেন?"))return;
+payments[i].status="Approved";
+vouchers.push("RK-"+Math.random().toString(36).slice(2,8).toUpperCase());
+update();
+}
+
+function reject(i){payments[i].status="Rejected";update();}
+
+function makeVoucher(){
+vouchers.push("RK-"+Math.random().toString(36).slice(2,8).toUpperCase());
+update();
+}
+
+function addPackage(){
+let name=document.getElementById("pkgname").value.trim();
+let price=Number(document.getElementById("pkgprice").value);
+let days=Number(document.getElementById("days").value);
+let hours=Number(document.getElementById("hours").value);
+if(!name||price<0||days<0||hours<0||days+hours===0){alert("সঠিক তথ্য দিন");return;}
+packages.push({name,price,days,hours});
+update();
+}
+update();
+</script>
+</body>
+</html>
