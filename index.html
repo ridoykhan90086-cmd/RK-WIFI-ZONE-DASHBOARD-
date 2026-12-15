@@ -1,0 +1,62 @@
+RK WiFi Zone — index.html
+​Save as index.html and upload to RK-WIFI-ZONE-DASHBOARD-
+​<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RK WiFi Zone — Voucher Management Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@media print {
+.no-print { display: none !important; }
+body { background: #fff !important; }
+.print-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 12px !important; }
+.voucher-card { border: 1.5px dashed #334155 !important; break-inside: avoid; }
+}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+<header class="bg-slate-900 border-b border-slate-800 px-6 py-4 no-print">
+<div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold text-lg">RK</div>
+<div>
+<h1 class="text-xl font-bold tracking-tight text-white">RK WiFi Zone</h1>
+​Hotspot Voucher Management & Generator
+​</div>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="exportCSV()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Export CSV</button>
+<button onclick="window.print()" class="px-3 py-2 text-xs font-medium rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white transition">Print Vouchers</button>
+</div>
+</div>
+</header>
+​<main class="max-w-6xl mx-auto p-6 space-y-6">
+<!-- Stats -->
+<section class="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+​Total Vouchers
+​0
+​</div>
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+​Unused / Ready
+​0
+​</div>
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+​Sold / Active
+​0
+​</div>
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+​Estimated Revenue
+​৳0
+​</div>
+</section>
+​</main>
+​<script>
+const STORAGE_KEY = 'rk_wifi_zone_vouchers_v1';
+let vouchers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let currentFilter = 'all';
+​</script>
+</body>
+</html>
